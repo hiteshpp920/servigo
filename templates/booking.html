@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Confirm booking — ServiGo</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="inner container">
+    <a href="{{ url_for('home') }}" class="logo">Servi<span>Go</span></a>
+    <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false"><span></span><span></span><span></span></button>
+    <nav class="main-nav" id="mainNav">
+      <ul>
+        <li><a href="{{ url_for('home') }}">Home</a></li>
+        <li><a href="{{ url_for('services') }}">Browse services</a></li>
+        <li><a href="{{ url_for('home') }}#how">How it works</a></li>
+        <li><a href="{{ url_for('register') }}">Become a provider</a></li>
+      </ul>
+      <div class="nav-actions">
+        {% if session.user_id %}
+          <span style="font-weight:600; font-size:.9rem; margin-right:6px;">Hi, {{ session.first_name }}</span>
+          {% if session.role == 'provider' %}
+            <a href="{{ url_for('dashboard') }}" class="btn btn-outline btn-sm">My Profile</a>
+          {% endif %}
+          <a href="{{ url_for('logout') }}" class="btn btn-outline btn-sm">Log out</a>
+          
+          
+        {% else %}
+          <a href="{{ url_for('login') }}" class="btn btn-outline btn-sm">Log in</a>
+        {% endif %}
+      </div>
+    </nav>
+  </div>
+</header>
+
+<section class="page-head" style="padding:34px 0 26px;">
+  <div class="container">
+    <div class="breadcrumb">
+      <a href="{{ url_for('home') }}">Home</a>
+      {% if provider %} / <a href="{{ url_for('provider', id=provider.id) }}">{{ provider.first_name }} {{ provider.last_name }}</a>{% endif %}
+      / Book
+    </div>
+    <h1 style="font-size:2rem;">Confirm your booking</h1>
+  </div>
+</section>
+
+<section class="section-tight">
+  <div class="container booking-wrap">
+    <div class="ticket form-ticket">
+
+      {% if success %}
+      <div style="background:var(--ok-bg); color:var(--ok); padding:14px 18px; border-radius:6px; margin-bottom:18px; font-size:.9rem;">
+        Booking confirmed! Your work order has been sent to the provider. <a href="{{ url_for('services') }}" style="color:var(--ok); font-weight:700;">Browse more services</a>
+      </div>
+      {% endif %}
+
+      {% if error %}
+      <div style="background:var(--alert-bg); color:var(--alert); padding:14px 18px; border-radius:6px; margin-bottom:18px; font-size:.9rem;">
+        {{ error }}
+      </div>
+      {% endif %}
+
+      {% if provider %}
+      <div class="job-ticket-head" style="padding:0 0 20px;">
+        <span class="ticket-title">Booking ticket</span>
+        <span class="stamp stamp-neutral">Draft</span>
+      </div>
+
+      <div class="summary-box">
+        <div class="summary-row"><span>Provider</span><span>{{ provider.first_name }} {{ provider.last_name }} · {{ provider.trade }}</span></div>
+        {% if services|length > 0 %}
+        <div class="summary-row"><span>Service</span><span id="sumService">{{ services[0].service_name }}</span></div>
+        <div class="summary-row"><span>Rate</span><span id="sumRate">₹{{ '%g'|format(services[0].price|float) }}{% if services[0].price_max and services[0].price_max > services[0].price %} – ₹{{ '%g'|format(services[0].price_max|float) }}{% endif %}</span></div>
+        <div class="summary-row total"><span>Starting total</span><span id="sumTotal">₹{{ '%g'|format(services[0].price|float) }}</span></div>
+        {% else %}
+        <div class="summary-row"><span>Service</span><span>General {{ provider.trade }} {{ 'visit' if provider.trade in home_trades else 'service' }}</span></div>
+        <div class="summary-row"><span>Rate</span><span>₹{{ provider.starting_rate }}</span></div>
+        <div class="summary-row total"><span>Estimated total</span><span>₹{{ provider.starting_rate }}</span></div>
+        {% endif %}
+      </div>
+
+      <form id="bookingForm" method="POST" action="{{ url_for('booking') }}">
+        <input type="hidden" name="provider_id" value="{{ provider.id }}">
+
+        {% if services|length > 0 %}
+        <div class="form-group">
+          <label for="service_id">Select service</label>
+          <select id="service_id" name="service_id" required>
+            {% for s in services %}
+              <option value="{{ s.id }}" data-name="{{ s.service_name }}" data-price="{{ '%g'|format(s.price|float) }}" data-max="{{ '%g'|format(s.price_max|float) if s.price_max and s.price_max > s.price else '' }}">{{ s.service_name }} — ₹{{ '%g'|format(s.price|float) }}{% if s.price_max and s.price_max > s.price %} – ₹{{ '%g'|format(s.price_max|float) }}{% endif %}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% else %}
+        <input type="hidden" name="service_name" value="General {{ provider.trade }} {{ 'visit' if provider.trade in home_trades else 'service' }}">
+        <input type="hidden" name="amount" value="{{ provider.starting_rate }}">
+        {% endif %}
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="date">Date</label>
+            <input id="date" name="date" type="date" required>
+          </div>
+          <div class="form-group">
+            <label for="time">Time slot</label>
+            <select id="time" name="time">
+              <option>4:30 PM – 5:30 PM</option>
+              <option>5:30 PM – 6:30 PM</option>
+              <option>Tomorrow, 9:00 AM – 10:00 AM</option>
+            </select>
+          </div>
+        </div>
+        {% if online_ok %}
+        <div class="form-group">
+          <label>How should the work be done?</label>
+          <div style="display:flex; gap:24px; flex-wrap:wrap; margin-top:6px;">
+            <label style="display:flex; align-items:center; gap:8px; margin:0; cursor:pointer; text-transform:none; letter-spacing:normal; font-family:inherit; font-size:.95rem; font-weight:500;">
+              <input type="radio" name="service_mode" value="onsite" checked style="-webkit-appearance:radio; appearance:auto; width:18px; height:18px; min-width:18px; padding:0; margin:0; flex:none; border-radius:50%; box-shadow:none;">
+              On-site (at my address)
+            </label>
+            <label style="display:flex; align-items:center; gap:8px; margin:0; cursor:pointer; text-transform:none; letter-spacing:normal; font-family:inherit; font-size:.95rem; font-weight:500;">
+              <input type="radio" name="service_mode" value="online" style="-webkit-appearance:radio; appearance:auto; width:18px; height:18px; min-width:18px; padding:0; margin:0; flex:none; border-radius:50%; box-shadow:none;">
+              Online / remote
+            </label>
+          </div>
+        </div>
+        {% endif %}
+        <div class="form-group" id="addressWrap">
+          <label for="address" id="addressLabel">Service address</label>
+          <input id="address" name="address" type="text" placeholder="Flat / building, street, area" required>
+        </div>
+        <div class="form-group">
+          <label for="notes">Notes for the provider (optional)</label>
+          <textarea id="notes" name="notes" rows="3" placeholder="e.g. Two switchboards need checking, gate code is 4521"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="payment">Payment method</label>
+          <select id="payment" name="payment">
+            <option>Pay after service (cash/UPI)</option>
+            <option>Pay now — card</option>
+            <option>Pay now — UPI</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Confirm booking</button>
+      </form>
+      <p style="text-align:center; font-size:.8rem; margin-top:14px;">The final price is agreed with the provider within the shown range. You won't be charged until the work is confirmed complete.</p>
+      {% endif %}
+
+    </div>
+  </div>
+</section>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-bottom">
+      <span>© 2026 ServiGo — built for the neighborhood.</span>
+      <span>WORK ORDER SYSTEM V1.0</span>
+    </div>
+  </div>
+</footer>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script>
+  (function () {
+    var radios = document.querySelectorAll('input[name="service_mode"]');
+    var addr = document.getElementById('address');
+    var wrap = document.getElementById('addressWrap');
+    if (radios.length && addr && wrap) {
+      function setMode() {
+        var online = document.querySelector('input[name="service_mode"]:checked').value === 'online';
+        wrap.style.display = online ? 'none' : '';
+        addr.required = !online;
+      }
+      radios.forEach(function (r) { r.addEventListener('change', setMode); });
+      setMode();
+    }
+  })();
+  (function () {
+    var sel = document.getElementById('service_id');
+    if (!sel) return;
+    function fmt(p) {
+      var n = parseFloat(p);
+      return '₹' + (isNaN(n) ? p : n);
+    }
+    function update() {
+      var opt = sel.options[sel.selectedIndex];
+      document.getElementById('sumService').textContent = opt.getAttribute('data-name');
+      var max = opt.getAttribute('data-max');
+      document.getElementById('sumRate').textContent = fmt(opt.getAttribute('data-price')) + (max ? ' – ' + fmt(max) : '');
+      document.getElementById('sumTotal').textContent = fmt(opt.getAttribute('data-price'));
+    }
+    sel.addEventListener('change', update);
+    update();
+  })();
+</script>
+</body>
+</html>

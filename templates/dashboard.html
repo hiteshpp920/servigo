@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Profile — ServiGo</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="inner container">
+    <a href="{{ url_for('home') }}" class="logo">Servi<span>Go</span></a>
+    <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false"><span></span><span></span><span></span></button>
+    <nav class="main-nav" id="mainNav">
+      <ul>
+        <li><a href="{{ url_for('dashboard') }}" class="active">My Profile</a></li>
+      </ul>
+      <div class="nav-actions">
+        {% if session.user_id %}
+          <span style="font-weight:600; font-size:.9rem; margin-right:6px;">Hi, {{ session.first_name }}</span>
+          <a href="{{ url_for('logout') }}" class="btn btn-outline btn-sm">Log out</a>
+        {% else %}
+          <a href="{{ url_for('login') }}" class="btn btn-outline btn-sm">Log in</a>
+        {% endif %}
+      </div>
+    </nav>
+  </div>
+</header>
+
+<section class="page-head" style="padding:34px 0 26px;">
+  <div class="container">
+    <div class="breadcrumb">My Profile</div>
+    <h1 style="font-size:2rem;">Manage your listing</h1>
+  </div>
+</section>
+
+{% if provider.is_blocked %}
+<section class="section-tight" style="padding-bottom:0;">
+  <div class="container">
+    <div style="background:var(--alert-bg); color:var(--alert); padding:14px 18px; border-radius:6px; font-size:.9rem;">
+      Your profile is currently blocked by the admin, so customers cannot see or book you. Please contact support.
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- ==================== INCOMING BOOKINGS ==================== -->
+<section class="section-tight">
+  <div class="container">
+    <h2 style="margin-bottom:20px;">Bookings for you</h2>
+
+    {% if bookings|length == 0 %}
+      <div class="ticket" style="padding:30px; text-align:center; margin-bottom:40px;">
+        <p style="margin:0;">No bookings yet. Once customers book you, they'll show up here.</p>
+      </div>
+    {% else %}
+    <div style="display:flex; flex-direction:column; gap:16px; margin-bottom:40px;">
+      {% for b in bookings %}
+      <div class="ticket" style="padding:22px 26px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+          <div>
+            <div style="font-family:var(--f-mono); font-size:.72rem; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.08em; margin-bottom:4px;">
+              Booking #{{ b.id }}
+            </div>
+            <h3 style="margin-bottom:2px;">{{ b.customer_first_name }} {{ b.customer_last_name }}</h3>
+            <p style="margin:0; font-size:.9rem;">{{ b.service_name }} {% if b.customer_phone %}· {{ b.customer_phone }}{% endif %}</p>
+          </div>
+
+          {% if b.status == 'requested' %}
+            <span class="stamp stamp-neutral">Requested</span>
+          {% elif b.status == 'accepted' %}
+            <span class="stamp stamp-ok">Accepted</span>
+          {% elif b.status == 'on_the_way' %}
+            <span class="stamp stamp-ok">On the way</span>
+          {% elif b.status == 'completed' %}
+            <span class="stamp stamp-ok">Completed</span>
+          {% elif b.status == 'cancelled' %}
+            <span class="stamp stamp-alert">Cancelled</span>
+          {% endif %}
+        </div>
+
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap:14px; font-size:.88rem; color:var(--ink-soft); border-top:1px solid var(--line); padding-top:14px; margin-bottom:16px;">
+          <div><strong style="color:var(--ink);">Date:</strong> {{ b.booking_date }}</div>
+          <div><strong style="color:var(--ink);">Time:</strong> {{ b.time_slot }}</div>
+          <div><strong style="color:var(--ink);">Amount:</strong> ₹{{ b.total_amount }}</div>
+          <div><strong style="color:var(--ink);">Address:</strong> {{ b.address }}</div>
+        </div>
+
+        {% if b.status == 'requested' %}
+        <div style="display:flex; gap:10px;">
+          <form method="POST" action="{{ url_for('update_booking_status', booking_id=b.id) }}">
+            <input type="hidden" name="status" value="accepted">
+            <button type="submit" class="btn btn-primary btn-sm">Accept</button>
+          </form>
+          <form method="POST" action="{{ url_for('update_booking_status', booking_id=b.id) }}">
+            <input type="hidden" name="status" value="cancelled">
+            <button type="submit" class="btn btn-outline btn-sm">Decline</button>
+          </form>
+        </div>
+        {% elif b.status == 'accepted' %}
+        <div style="display:flex; gap:10px;">
+          <form method="POST" action="{{ url_for('update_booking_status', booking_id=b.id) }}">
+            <input type="hidden" name="status" value="on_the_way">
+            <button type="submit" class="btn btn-primary btn-sm">Mark as on the way</button>
+          </form>
+        </div>
+        {% elif b.status == 'on_the_way' %}
+        <div style="display:flex; gap:10px;">
+          <form method="POST" action="{{ url_for('update_booking_status', booking_id=b.id) }}">
+            <input type="hidden" name="status" value="completed">
+            <button type="submit" class="btn btn-primary btn-sm">Mark as completed</button>
+          </form>
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- ==================== MY SERVICES ==================== -->
+<section class="section-tight">
+  <div class="container auth-wrap">
+    <div class="ticket form-ticket">
+      <span class="eyebrow">Your services</span>
+      <h2>My services</h2>
+      <p class="lede">Add each service you offer with its own price. Customers will see these on your profile.</p>
+
+      {% if services|length == 0 %}
+        <p style="font-size:.9rem;">No services added yet.</p>
+      {% else %}
+        <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:22px;">
+          {% for s in services %}
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; border:1px solid var(--line); border-radius:6px; padding:12px 16px;">
+            <div>
+              <strong>{{ s.service_name }}</strong>
+              <span style="margin-left:10px; color:var(--ink-soft);">₹{{ '%g'|format(s.price|float) }}{% if s.price_max and s.price_max > s.price %} – ₹{{ '%g'|format(s.price_max|float) }}{% endif %}</span>
+            </div>
+            <form method="POST" action="{{ url_for('delete_service', service_id=s.id) }}">
+              <button type="submit" class="btn btn-outline btn-sm">Delete</button>
+            </form>
+          </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <form method="POST" action="{{ url_for('add_service') }}">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="service_name">Service name</label>
+            <input id="service_name" name="service_name" type="text" maxlength="150" placeholder="e.g. Fan installation" required>
+          </div>
+          <div class="form-group">
+            <label for="price">Min price (₹)</label>
+            <input id="price" name="price" type="number" min="0" step="1" placeholder="Min, e.g. 500" required>
+          </div>
+          <div class="form-group">
+            <label for="price_max">Max price (₹, optional)</label>
+            <input id="price_max" name="price_max" type="number" min="0" step="1" placeholder="e.g. 40000">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Add service</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== PROFILE EDIT FORM ==================== -->
+<section class="section-tight">
+  <div class="container auth-wrap">
+    <div class="ticket form-ticket">
+
+      {% if updated %}
+      <div style="background:var(--ok-bg); color:var(--ok); padding:14px 18px; border-radius:6px; margin-bottom:18px; font-size:.9rem;">
+        Your profile has been updated.
+      </div>
+      {% endif %}
+
+      {% if error %}
+      <div style="background:var(--alert-bg); color:var(--alert); padding:14px 18px; border-radius:6px; margin-bottom:18px; font-size:.9rem;">
+        {{ error }}
+      </div>
+      {% endif %}
+
+      <span class="eyebrow">Provider profile</span>
+      <h2>Your details</h2>
+      <p class="lede">This is what customers see when they view your profile and decide whether to book you.</p>
+
+      <form method="POST" action="{{ url_for('dashboard') }}">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="fname">First name</label>
+            <input id="fname" name="fname" type="text" value="{{ provider.first_name }}" required>
+          </div>
+          <div class="form-group">
+            <label for="lname">Last name</label>
+            <input id="lname" name="lname" type="text" value="{{ provider.last_name }}" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="email-display">Email</label>
+          <input id="email-display" type="email" value="{{ provider.email }}" disabled style="background:var(--paper-dim); color:var(--ink-soft);">
+        </div>
+
+        <div class="form-group">
+          <label for="phone">Phone number</label>
+          <input id="phone" name="phone" type="tel" value="{{ provider.phone or '' }}">
+        </div>
+
+        <div class="form-group">
+          <label for="area">Your area / pincode</label>
+          <input id="area" name="area" type="text" value="{{ provider.area or '' }}">
+        </div>
+
+        <div class="form-group">
+          <label for="trade">Trade / service category</label>
+          <select id="trade" name="trade">
+            {% for t in trades %}
+              <option value="{{ t }}" {{ 'selected' if provider.trade == t else '' }}>{{ t }}</option>
+            {% endfor %}
+            {% if provider.trade not in trades %}
+              <option value="{{ provider.trade }}" selected>{{ provider.trade }}</option>
+            {% endif %}
+            <option value="Other">Other (type your own)</option>
+          </select>
+        </div>
+        <div class="form-group" id="tradeOtherWrap" style="display:none;">
+          <label for="trade_other">Your category</label>
+          <input id="trade_other" name="trade_other" type="text" maxlength="100" placeholder="e.g. Data analyst, Tutor, Photographer">
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="experience">Years of experience</label>
+            <input id="experience" name="experience" type="number" min="0" value="{{ provider.experience_years }}">
+          </div>
+          <div class="form-group">
+            <label for="rate">Starting rate (₹)</label>
+            <input id="rate" name="rate" type="number" min="0" value="{{ provider.starting_rate }}">
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Save changes</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-bottom">
+      <span>© 2026 ServiGo — built for the neighborhood.</span>
+      <span>WORK ORDER SYSTEM V1.0</span>
+    </div>
+  </div>
+</footer>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script>
+  (function () {
+    var sel = document.getElementById('trade');
+    var wrap = document.getElementById('tradeOtherWrap');
+    if (!sel || !wrap) return;
+    function toggle() { wrap.style.display = sel.value === 'Other' ? '' : 'none'; }
+    sel.addEventListener('change', toggle);
+    toggle();
+  })();
+</script>
+</body>
+</html>

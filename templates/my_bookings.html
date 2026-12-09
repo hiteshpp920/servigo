@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Bookings — ServiGo</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="inner container">
+    <a href="{{ url_for('home') }}" class="logo">Servi<span>Go</span></a>
+    <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false"><span></span><span></span><span></span></button>
+    <nav class="main-nav" id="mainNav">
+      <ul>
+        <li><a href="{{ url_for('home') }}">Home</a></li>
+        <li><a href="{{ url_for('services') }}">Browse services</a></li>
+        <li><a href="{{ url_for('my_bookings') }}" class="active">My Bookings</a></li>
+      </ul>
+      <div class="nav-actions">
+        {% if session.user_id %}
+          <span style="font-weight:600; font-size:.9rem; margin-right:6px;">Hi, {{ session.first_name }}</span>
+          {% if session.role == 'provider' %}
+            <a href="{{ url_for('dashboard') }}" class="btn btn-outline btn-sm">My Profile</a>
+          {% endif %}
+          <a href="{{ url_for('logout') }}" class="btn btn-outline btn-sm">Log out</a>
+        {% else %}
+          <a href="{{ url_for('login') }}" class="btn btn-outline btn-sm">Log in</a>
+        {% endif %}
+      </div>
+    </nav>
+  </div>
+</header>
+
+<section class="page-head" style="padding:34px 0 26px;">
+  <div class="container">
+    <div class="breadcrumb"><a href="{{ url_for('home') }}">Home</a> / My Bookings</div>
+    <h1 style="font-size:2rem;">Your bookings</h1>
+  </div>
+</section>
+
+<section class="section-tight">
+  <div class="container">
+
+    {% if bookings|length == 0 %}
+      <div class="ticket" style="padding:40px; text-align:center;">
+        <p style="margin:0;">You haven't booked anything yet. <a href="{{ url_for('services') }}">Browse services</a> to get started.</p>
+      </div>
+    {% else %}
+
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      {% for b in bookings %}
+      <div class="ticket" style="padding:22px 26px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+          <div>
+            <div style="font-family:var(--f-mono); font-size:.72rem; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.08em; margin-bottom:4px;">
+              Booking #{{ b.id }}
+            </div>
+            <h3 style="margin-bottom:2px;">{{ b.provider_first_name }} {{ b.provider_last_name }} · {{ b.trade }}</h3>
+            <p style="margin:0; font-size:.9rem;">{{ b.service_name }}</p>
+          </div>
+
+          {% if b.status == 'requested' %}
+            <span class="stamp stamp-neutral">Requested</span>
+          {% elif b.status == 'accepted' %}
+            <span class="stamp stamp-ok">Accepted</span>
+          {% elif b.status == 'on_the_way' %}
+            <span class="stamp stamp-ok">On the way</span>
+          {% elif b.status == 'completed' %}
+            <span class="stamp stamp-ok">Completed</span>
+          {% elif b.status == 'cancelled' %}
+            <span class="stamp stamp-alert">Cancelled</span>
+          {% endif %}
+        </div>
+
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap:14px; font-size:.88rem; color:var(--ink-soft); border-top:1px solid var(--line); padding-top:14px;">
+          <div><strong style="color:var(--ink);">Date:</strong> {{ b.booking_date }}</div>
+          <div><strong style="color:var(--ink);">Time:</strong> {{ b.time_slot }}</div>
+          <div><strong style="color:var(--ink);">Amount:</strong> ₹{{ b.total_amount }}</div>
+          <div><strong style="color:var(--ink);">Address:</strong> {{ b.address }}</div>
+        </div>
+
+        {% if b.status == 'completed' and b.has_review == 0 %}
+        <div style="border-top:1px dashed var(--line); margin-top:16px; padding-top:16px;">
+          <p style="font-weight:600; font-size:.9rem; margin-bottom:10px;">How was the service?</p>
+          <form method="POST" action="{{ url_for('submit_review', booking_id=b.id) }}">
+            <div style="display:flex; gap:16px; align-items:center; margin-bottom:10px; flex-wrap:wrap;">
+              <select name="rating" required style="width:auto; padding:8px 12px; border:1px solid var(--line); border-radius:6px; font-family:var(--f-body);">
+                <option value="">Rate...</option>
+                <option value="5">5 ★ — Excellent</option>
+                <option value="4">4 ★ — Good</option>
+                <option value="3">3 ★ — Okay</option>
+                <option value="2">2 ★ — Poor</option>
+                <option value="1">1 ★ — Bad</option>
+              </select>
+              <button type="submit" class="btn btn-primary btn-sm">Submit review</button>
+            </div>
+            <textarea name="comment" rows="2" placeholder="Optional comment about the work..." style="width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:6px; font-family:var(--f-body); font-size:.9rem;"></textarea>
+          </form>
+        </div>
+        {% elif b.has_review > 0 %}
+        <div style="border-top:1px dashed var(--line); margin-top:16px; padding-top:12px; font-size:.85rem; color:var(--ink-soft);">
+          You've already reviewed this booking. Thanks!
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+
+    {% endif %}
+  </div>
+</section>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-bottom">
+      <span>© 2026 ServiGo — built for the neighborhood.</span>
+      <span>WORK ORDER SYSTEM V1.0</span>
+    </div>
+  </div>
+</footer>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

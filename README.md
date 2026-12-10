@@ -1,5 +1,7 @@
 # ServiGo
 
+**Live demo:** https://servigo-7d7a.onrender.com
+
 A local services marketplace built with Flask and MySQL. Customers find and book nearby professionals (electricians, plumbers, cleaners) and online freelancers (web developers, app developers, designers). Providers list their own services with price ranges, and an admin verifies providers.
 
 ## Features

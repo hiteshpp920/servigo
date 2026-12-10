@@ -23,7 +23,15 @@ db_config = {
     "user": os.environ.get("DB_USER", "root"),
     "password": os.environ.get("DB_PASSWORD"),
     "database": os.environ.get("DB_NAME", "servigo_db"),
+    "port": int(os.environ.get("DB_PORT", "3306")),
 }
+
+# Cloud databases (such as TiDB Cloud) require an encrypted connection.
+# Set DB_SSL_CA to the path of the CA certificate file to turn it on.
+if os.environ.get("DB_SSL_CA"):
+    db_config["ssl_ca"] = os.environ["DB_SSL_CA"]
+    db_config["ssl_verify_cert"] = True
+    db_config["ssl_verify_identity"] = True
 
 if not db_config["password"]:
     raise RuntimeError("DB_PASSWORD is missing. Add DB_PASSWORD=... to your .env file.")

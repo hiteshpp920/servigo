@@ -81,6 +81,12 @@
           <div><strong style="color:var(--ink);">Address:</strong> {{ b.address }}</div>
         </div>
 
+        {% if b.notes %}
+        <div style="font-size:.88rem; color:var(--ink-soft); background:var(--paper-dim); border-radius:6px; padding:12px 14px; margin-top:14px;">
+          <strong style="color:var(--ink);">Your notes:</strong> {{ b.notes }}
+        </div>
+        {% endif %}
+
         {% if b.status == 'completed' and b.has_review == 0 %}
         <div style="border-top:1px dashed var(--line); margin-top:16px; padding-top:16px;">
           <p style="font-weight:600; font-size:.9rem; margin-bottom:10px;">How was the service?</p>

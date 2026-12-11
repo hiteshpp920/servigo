@@ -87,6 +87,12 @@
           <div><strong style="color:var(--ink);">Address:</strong> {{ b.address }}</div>
         </div>
 
+        {% if b.notes %}
+        <div style="font-size:.88rem; color:var(--ink-soft); background:var(--paper-dim); border-radius:6px; padding:12px 14px; margin-bottom:16px;">
+          <strong style="color:var(--ink);">Customer notes:</strong> {{ b.notes }}
+        </div>
+        {% endif %}
+
         {% if b.status == 'requested' %}
         <div style="display:flex; gap:10px;">
           <form method="POST" action="{{ url_for('update_booking_status', booking_id=b.id) }}">
